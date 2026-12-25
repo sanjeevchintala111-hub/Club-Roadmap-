@@ -27,6 +27,7 @@ const prepDate = document.getElementById("prepDate");
 const prepDay = document.getElementById("prepDay");
 const prepNote = document.getElementById("prepNote");
 
+let festivalsList = typeof FESTIVALS_DATA !== "undefined" ? FESTIVALS_DATA : [];
 let deletedIds = loadDeletedIds();
 let isEditMode = false;
 
@@ -38,7 +39,7 @@ function toggleEditMode(forceState) {
 }
 
 // Map of YYYY-MM-DD -> [festival names] for all holidays in the calendar
-const holidayMap = buildHolidayMap(FESTIVALS_DATA);
+let holidayMap = buildHolidayMap(festivalsList);
 
 function loadDeletedIds() {
   try {
@@ -167,7 +168,7 @@ function getColumnCount() {
 }
 
 function renderRoadmap() {
-  const visibleFestivals = FESTIVALS_DATA.filter((f) => !deletedIds.has(f.id));
+  const visibleFestivals = festivalsList.filter((f) => !deletedIds.has(f.id));
   const comingSoonIds = getComingSoonIds(visibleFestivals);
   const cols = getColumnCount();
 
@@ -508,4 +509,22 @@ window.addEventListener("resize", () => {
   renderRoadmap();
 });
 
-renderRoadmap();
+async function initApp() {
+  if (window.location.protocol.startsWith("http")) {
+    try {
+      const res = await fetch("/api/festivals");
+      if (res.ok) {
+        const apiData = await res.json();
+        if (Array.isArray(apiData) && apiData.length > 0) {
+          festivalsList = apiData;
+          holidayMap = buildHolidayMap(festivalsList);
+        }
+      }
+    } catch {
+      // Fallback to client-side FESTIVALS_DATA
+    }
+  }
+  renderRoadmap();
+}
+
+initApp();
